@@ -908,9 +908,7 @@
                 },
                 "required": [
                   "name"
-                ],
-                "minProperties": 1,
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -1131,9 +1129,7 @@
                 },
                 "required": [
                   "name"
-                ],
-                "minProperties": 1,
-                "additionalProperties": false
+                ]
               }
             }
           }
