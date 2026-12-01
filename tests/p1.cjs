@@ -301,6 +301,14 @@ async function main() {
     assert.equal(registeredUser.tipoUsuario, 'USER');
     assert.equal(registeredUser.situationId, pending[0].id);
 
+    let pendingLoginBody;
+    [status, pendingLoginBody] = await request('POST', '/login', {
+      email: 'novo@sistema.com',
+      password: 'senhaerrada',
+    });
+    assert.equal(status, 401);
+    assert.deepEqual(pendingLoginBody, { error: 'E-mail ou senha inválidos!' });
+
     [status] = await request('POST', '/login', {
       email: 'novo@sistema.com',
       password: 'password123',

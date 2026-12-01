@@ -292,8 +292,17 @@ async function main() {
     [status] = await request('GET', '/situations');
     assert.equal(status, 401);
 
-    [status] = await request('POST', '/login', { email: 'admin@teste.com', password: 'errada' });
+    [status, body] = await request('POST', '/login', { email: 'naoexiste@teste.com', password: 'qualquer' });
     assert.equal(status, 401);
+    assert.deepEqual(body, { error: 'E-mail ou senha inválidos!' });
+
+    [status, body] = await request('POST', '/login', { email: 'admin@teste.com', password: 'errada' });
+    assert.equal(status, 401);
+    assert.deepEqual(body, { error: 'E-mail ou senha inválidos!' });
+
+    [status, body] = await request('POST', '/login', { email: 'inativo@teste.com', password: 'errada' });
+    assert.equal(status, 401);
+    assert.deepEqual(body, { error: 'E-mail ou senha inválidos!' });
 
     [status] = await request('POST', '/login', { email: 'inativo@teste.com', password: 'user12345' });
     assert.equal(status, 403);
@@ -385,6 +394,13 @@ async function main() {
     });
     assert.equal(status, 400);
     assert.deepEqual(body, { error: 'Já existe um usuário cadastrado com esse e-mail.' });
+
+    [status, body] = await request('POST', '/login', {
+      email: 'joao@teste.com',
+      password: 'senhaerrada',
+    });
+    assert.equal(status, 401);
+    assert.deepEqual(body, { error: 'E-mail ou senha inválidos!' });
 
     [status] = await request('POST', '/login', {
       email: 'joao@teste.com',

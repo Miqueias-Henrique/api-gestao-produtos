@@ -93,16 +93,16 @@ export class AuthController {
         return;
       }
 
+      const validPassword = await bcrypt.compare(data.password, user.password);
+      if (!validPassword) {
+        res.status(401).json({ error: 'E-mail ou senha inválidos!' });
+        return;
+      }
+
       if (!user.situation || user.situation.nameSituation !== 'Ativo') {
         res.status(403).json({
           error: 'Usuário inativo ou pendente. Procure o administrador!',
         });
-        return;
-      }
-
-      const validPassword = await bcrypt.compare(data.password, user.password);
-      if (!validPassword) {
-        res.status(401).json({ error: 'E-mail ou senha inválidos!' });
         return;
       }
 

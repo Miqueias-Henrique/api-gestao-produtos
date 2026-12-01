@@ -228,10 +228,10 @@
             "description": "Dados inválidos"
           },
           "401": {
-            "description": "E-mail ou senha inválidos"
+            "description": "E-mail inexistente ou senha inválida"
           },
           "403": {
-            "description": "Usuário inativo ou pendente"
+            "description": "Usuário inativo ou pendente (após validação da senha)"
           }
         }
       }
