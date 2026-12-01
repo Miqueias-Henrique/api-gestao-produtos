@@ -24,6 +24,7 @@ routes.get('/', (req: Request, res: Response) => {
 routes.get('/test-connection', (req: Request, res: Response) => {
   res.status(200).json({ message: 'Conexão com API realizada com sucesso!' });
 });
+routes.post('/new-user', authController.register);
 routes.post('/login', authController.login);
 routes.post('/recover-password', authController.recoverPassword);
 routes.post('/validate-recover-password', authController.validateRecoverPassword);

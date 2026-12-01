@@ -277,9 +277,61 @@ async function main() {
     assert.equal(status, 400);
     assert.deepEqual(body, { error: 'Já existe uma situação cadastrada com esse nome.' });
 
+    [status, body] = await request('POST', '/new-user', {
+      name: 'Sem Seed',
+      email: 'semseed@teste.com',
+      password: 'password123',
+    });
+    assert.equal(status, 500);
+    assert.deepEqual(body, { error: 'Situação padrão não encontrada. Execute as seeds.' });
+
     [status, body] = await request('POST', '/situations', { nameSituation: '  Pendente  ' }, adminToken);
     assert.equal(status, 201);
     assert.deepEqual(body, { id: 3, nameSituation: 'Pendente' });
+
+    [status, body] = await request('POST', '/new-user', {
+      name: 'ab',
+      email: 'invalido',
+      password: '123',
+    });
+    assert.equal(status, 400);
+    assert.deepEqual(body, {
+      error: [
+        'O campo nome deve ter no mínimo 3 caracteres!',
+        'E-mail inválido!',
+        'O campo senha deve ter no mínimo 8 caracteres!',
+      ],
+    });
+
+    [status, body] = await request('POST', '/new-user', {
+      name: '  João Novo  ',
+      email: '  joao@teste.com  ',
+      password: 'password123',
+      tipoUsuario: 'ADMIN',
+      situationId: 1,
+    });
+    assert.equal(status, 201);
+    assert.equal(body.name, 'João Novo');
+    assert.equal(body.email, 'joao@teste.com');
+    assert.equal(body.tipoUsuario, 'USER');
+    assert.equal(body.situationId, 3);
+    assert.equal(body.password, undefined);
+    assert.equal(body.recoverPassword, undefined);
+    assert.equal(body.recoverPasswordExpiresAt, undefined);
+
+    [status, body] = await request('POST', '/new-user', {
+      name: 'Outro João',
+      email: 'joao@teste.com',
+      password: 'password123',
+    });
+    assert.equal(status, 400);
+    assert.deepEqual(body, { error: 'Já existe um usuário cadastrado com esse e-mail.' });
+
+    [status] = await request('POST', '/login', {
+      email: 'joao@teste.com',
+      password: 'password123',
+    });
+    assert.equal(status, 403);
 
     [status] = await request('PUT', '/situations/999', { nameSituation: 'Outro' }, adminToken);
     assert.equal(status, 404);

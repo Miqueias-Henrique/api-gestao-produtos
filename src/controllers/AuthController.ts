@@ -4,16 +4,76 @@ import jwt from 'jsonwebtoken';
 import * as yup from 'yup';
 import { Request, Response } from 'express';
 import { AuthRequest } from '../middlewares/authMiddleware';
-import { UserService } from '../services/UserService';
+import { SituationService } from '../services/SituationService';
+import { sanitizeUser, UserService } from '../services/UserService';
 import { MailService } from '../services/MailService';
 import { sendError } from './sendError';
 
+const situationService = new SituationService();
 const userService = new UserService();
 const mailService = new MailService();
 
 const RECOVER_EXPIRATION_MS = 30 * 60 * 1000;
 
 export class AuthController {
+  async register(req: Request, res: Response): Promise<void> {
+    try {
+      const schema = yup.object({
+        name: yup
+          .string()
+          .trim()
+          .required('O campo nome é obrigatório!')
+          .min(3, 'O campo nome deve ter no mínimo 3 caracteres!'),
+        email: yup
+          .string()
+          .trim()
+          .email('E-mail inválido!')
+          .required('O campo e-mail é obrigatório!'),
+        password: yup
+          .string()
+          .required('O campo senha é obrigatório!')
+          .min(8, 'O campo senha deve ter no mínimo 8 caracteres!'),
+      });
+
+      const data = await schema.validate(req.body, { abortEarly: false });
+
+      const existingUser = await userService.findByEmail(data.email);
+      if (existingUser) {
+        res.status(400).json({
+          error: 'Já existe um usuário cadastrado com esse e-mail.',
+        });
+        return;
+      }
+
+      const pendingSituation = await situationService.findByName('Pendente');
+      if (!pendingSituation) {
+        res.status(500).json({
+          error: 'Situação padrão não encontrada. Execute as seeds.',
+        });
+        return;
+      }
+
+      const hashedPassword = await bcrypt.hash(data.password, 10);
+
+      const user = await userService.create({
+        name: data.name,
+        email: data.email,
+        password: hashedPassword,
+        tipoUsuario: 'USER',
+        situationId: pendingSituation.id,
+      });
+
+      res.status(201).json(sanitizeUser(user));
+    } catch (error: unknown) {
+      if (error instanceof yup.ValidationError) {
+        res.status(400).json({ error: error.errors });
+        return;
+      }
+      sendError(res, error, 'Erro ao cadastrar usuário');
+      return;
+    }
+  }
+
   async login(req: Request, res: Response): Promise<void> {
     try {
       const schema = yup.object({

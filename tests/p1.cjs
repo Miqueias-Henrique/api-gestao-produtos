@@ -246,9 +246,29 @@ async function main() {
     });
     assert.equal(seed.status, 0, `${seed.stdout}\n${seed.stderr}`);
     const active = await db.query("SELECT id FROM situations WHERE nameSituation = 'Ativo'");
+    const pending = await db.query("SELECT id FROM situations WHERE nameSituation = 'Pendente'");
     const adminUser = await db.query("SELECT situationId, tipoUsuario FROM users WHERE email = 'admin@sistema.com'");
     assert.equal(adminUser[0].situationId, active[0].id);
     assert.equal(adminUser[0].tipoUsuario, 'ADMIN');
+
+    let registeredUser;
+    [status, registeredUser] = await request('POST', '/new-user', {
+      name: 'Novo Cadastro',
+      email: 'novo@sistema.com',
+      password: 'password123',
+      tipoUsuario: 'ADMIN',
+      situationId: active[0].id,
+    });
+    assert.equal(status, 201);
+    assert.equal(registeredUser.password, undefined);
+    assert.equal(registeredUser.tipoUsuario, 'USER');
+    assert.equal(registeredUser.situationId, pending[0].id);
+
+    [status] = await request('POST', '/login', {
+      email: 'novo@sistema.com',
+      password: 'password123',
+    });
+    assert.equal(status, 403);
 
     for (let i = 0; i < migrations.length; i++) {
       await db.undoLastMigration();

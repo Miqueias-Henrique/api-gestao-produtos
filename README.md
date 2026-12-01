@@ -20,6 +20,7 @@ As migrations só criam ou alteram a estrutura. `synchronize` fica desativado pa
 
 ### Públicas
 - `GET /` e `GET /test-connection`: verificação da API.
+- `POST /new-user`: cadastra um novo usuário sem token (`name`, `email` e `password`), atribuindo perfil `USER` e situação inicial `Pendente`.
 - `POST /login`: autentica com `email` e `password` (exige usuário com situação `Ativo`) e retorna um token JWT (`Bearer`).
 - `POST /recover-password`: salva a chave de recuperação com validade de 30 minutos no banco e envia o link por e-mail via `nodemailer` (limpando a chave caso o envio falhe).
 - `POST /validate-recover-password`: valida a chave de recuperação informada.
