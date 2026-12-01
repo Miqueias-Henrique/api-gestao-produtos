@@ -102,6 +102,8 @@ async function main() {
   const memoryProductSituations = [{ id: 1, name: 'Em Estoque' }];
   const memoryProducts = [];
   let sentRecoverEmail = null;
+  let shouldFailEmail = false;
+  let snapshotBeforeEmail = null;
 
   SituationService.prototype.findById = async (id) =>
     memorySituations.find((item) => item.id === id) ?? null;
@@ -130,14 +132,20 @@ async function main() {
   });
   UserService.prototype.findById = async (id) =>
     memoryUsers.find((u) => u.id === id) ?? null;
-  UserService.prototype.findByEmail = async (email, ignoreId) =>
-    memoryUsers.find(
+  UserService.prototype.findByEmail = async (email, ignoreId) => {
+    const found = memoryUsers.find(
       (u) => u.email === email && (ignoreId === undefined || u.id !== ignoreId),
-    ) ?? null;
+    );
+    return found ? { ...found } : null;
+  };
   UserService.prototype.findByEmailWithSituation = async (email) =>
     memoryUsers.find((u) => u.email === email) ?? null;
-  UserService.prototype.findByRecoverKey = async (email, recoverPassword) =>
-    memoryUsers.find((u) => u.email === email && u.recoverPassword === recoverPassword) ?? null;
+  UserService.prototype.findByRecoverKey = async (email, recoverPassword) => {
+    const found = memoryUsers.find(
+      (u) => u.email === email && u.recoverPassword === recoverPassword,
+    );
+    return found ? { ...found } : null;
+  };
   UserService.prototype.create = async (data) => {
     const created = {
       id: memoryUsers.length + 1,
@@ -151,8 +159,8 @@ async function main() {
   };
   UserService.prototype.save = async (user) => {
     const idx = memoryUsers.findIndex((u) => u.id === user.id);
-    if (idx >= 0) memoryUsers[idx] = user;
-    return user;
+    if (idx >= 0) memoryUsers[idx] = { ...user };
+    return memoryUsers[idx] ?? user;
   };
   UserService.prototype.update = async (id, data) => {
     const item = memoryUsers.find((u) => u.id === id);
@@ -183,6 +191,17 @@ async function main() {
   };
 
   MailService.prototype.sendRecoverPasswordEmail = async (to, userName, link) => {
+    const persistedUser = memoryUsers.find((u) => u.email === to);
+    snapshotBeforeEmail = persistedUser
+      ? {
+          recoverPassword: persistedUser.recoverPassword,
+          recoverPasswordExpiresAt: persistedUser.recoverPasswordExpiresAt,
+          link,
+        }
+      : null;
+    if (shouldFailEmail) {
+      throw new Error('Falha simulada no envio de e-mail');
+    }
     sentRecoverEmail = { to, userName, link };
   };
 
@@ -203,7 +222,11 @@ async function main() {
   }
 
   try {
-    let [status, body, headers] = await request('GET', '/test-connection');
+    let [status, body, headers] = await request('GET', '/');
+    assert.equal(status, 200);
+    assert.deepEqual(body, { message: 'API rodando perfeitamente!' });
+
+    [status, body, headers] = await request('GET', '/test-connection');
     assert.equal(status, 200);
     assert.equal(headers.get('access-control-allow-origin'), '*');
 
@@ -303,6 +326,30 @@ async function main() {
     [status] = await request('PUT', '/users-password/2', { password: 'adminset123' }, adminToken);
     assert.equal(status, 200);
 
+    shouldFailEmail = true;
+    snapshotBeforeEmail = null;
+    [status, body] = await request('POST', '/recover-password', {
+      email: 'user@teste.com',
+      urlRecoverPassword: 'https://frontend.exemplo.com/reset',
+    });
+    assert.equal(status, 500);
+    assert.deepEqual(body, { error: 'Erro ao gerar ou enviar o link de recuperação' });
+    assert.ok(snapshotBeforeEmail);
+    const failedRecoverKey = new URL(snapshotBeforeEmail.link).searchParams.get('key');
+    assert.ok(failedRecoverKey);
+    assert.equal(snapshotBeforeEmail.recoverPassword, failedRecoverKey);
+    assert.ok(snapshotBeforeEmail.recoverPasswordExpiresAt instanceof Date);
+    assert.equal(memoryUsers[1].recoverPassword, null);
+    assert.equal(memoryUsers[1].recoverPasswordExpiresAt, null);
+
+    [status] = await request('POST', '/validate-recover-password', {
+      email: 'user@teste.com',
+      recoverPassword: failedRecoverKey,
+    });
+    assert.equal(status, 404);
+
+    shouldFailEmail = false;
+    snapshotBeforeEmail = null;
     [status] = await request('POST', '/recover-password', {
       email: 'user@teste.com',
       urlRecoverPassword: 'https://frontend.exemplo.com/reset',
@@ -312,6 +359,8 @@ async function main() {
     const recoverUrl = new URL(sentRecoverEmail.link);
     const recoverKey = recoverUrl.searchParams.get('key');
     assert.ok(recoverKey);
+    assert.equal(snapshotBeforeEmail.recoverPassword, recoverKey);
+    assert.ok(snapshotBeforeEmail.recoverPasswordExpiresAt instanceof Date);
 
     [status] = await request('POST', '/validate-recover-password', {
       email: 'user@teste.com',

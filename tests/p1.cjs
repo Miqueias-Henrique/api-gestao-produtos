@@ -74,7 +74,12 @@ async function main() {
       ];
     }
 
-    let [status, loginBody] = await request('POST', '/login', {
+    let [status, rootBody] = await request('GET', '/');
+    assert.equal(status, 200);
+    assert.deepEqual(rootBody, { message: 'API rodando perfeitamente!' });
+
+    let loginBody;
+    [status, loginBody] = await request('POST', '/login', {
       email: 'root@teste.com',
       password: 'admin1234',
     });

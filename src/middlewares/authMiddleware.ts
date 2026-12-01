@@ -35,7 +35,8 @@ export function verifyToken(req: AuthRequest, res: Response, next: NextFunction)
 
     req.user = { id: decoded.id };
     next();
-  } catch {
+  } catch (error: unknown) {
     res.status(401).json({ error: 'Token inválido ou expirado!' });
+    return;
   }
 }

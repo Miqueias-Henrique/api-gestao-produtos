@@ -32,5 +32,6 @@ export async function verifyAdmin(
   } catch (error: unknown) {
     console.error('Erro ao verificar administrador:', error);
     res.status(500).json({ error: 'Erro ao verificar permissões!' });
+    return;
   }
 }

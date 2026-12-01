@@ -1,6 +1,6 @@
-# WEB II — API P1
+# WEB II — API de Gestão de Produtos e Usuários
 
-API REST em Node.js, Express, TypeScript, TypeORM e MySQL baseada no diagrama da disciplina. As cinco entidades (`User`, `Situation`, `Product`, `ProductCategory` e `ProductSituation`) são os modelos persistentes da aplicação. A tabela `migrations` é administrada pelo TypeORM.
+API REST em Node.js, Express, TypeScript, TypeORM e MySQL para gestão de usuários e catálogo de produtos, com autenticação JWT, controle de acesso por perfis (`ADMIN` e `USER`), recuperação de senha por e-mail, suporte a CORS e geração automática de `slug`. As cinco entidades (`User`, `Situation`, `Product`, `ProductCategory` e `ProductSituation`) são os modelos persistentes da aplicação, e a tabela `migrations` é administrada pelo TypeORM.
 
 ## Preparação
 
@@ -21,12 +21,12 @@ As migrations só criam ou alteram a estrutura. `synchronize` fica desativado pa
 ### Públicas
 - `GET /` e `GET /test-connection`: verificação da API.
 - `POST /login`: autentica com `email` e `password` (exige usuário com situação `Ativo`) e retorna um token JWT (`Bearer`).
-- `POST /recover-password`: gera chave de recuperação com validade de 30 minutos e envia o link por e-mail via `nodemailer`.
+- `POST /recover-password`: salva a chave de recuperação com validade de 30 minutos no banco e envia o link por e-mail via `nodemailer` (limpando a chave caso o envio falhe).
 - `POST /validate-recover-password`: valida a chave de recuperação informada.
 - `POST /reset-password`: redefine a senha com `email`, `key` e `password` (mínimo 8 caracteres) e invalida a chave após o uso.
 
-### Protegidas (JWT)
-Todas as demais rotas exigem o cabeçalho `Authorization: Bearer <token>`:
+### Protegidas (JWT e Perfis)
+Todas as demais rotas exigem o cabeçalho `Authorization: Bearer <token>`. Cada usuário possui `tipoUsuario` (`ADMIN` ou `USER`, sendo `USER` o padrão no cadastro):
 - `GET /validate-token`: valida o token atual e retorna o `userId`.
 - `PUT /users-password/:id`: atualiza a senha do próprio usuário ou, se autenticado como `ADMIN`, de qualquer usuário.
 - Recursos CRUD: `/users`, `/situations`, `/products`, `/product-categories` e `/product-situations` (`POST`, `GET`, `GET /:id`, `PUT /:id` e `DELETE /:id`).
@@ -41,7 +41,7 @@ POST /users
 {"name":"Maria","email":"maria@example.com","password":"********","situationId":1}
 ```
 
-Para criar um produto, cadastre antes uma categoria e uma situação de produto e envie `name`, `description`, `price`, `productCategoryId` e `productSituationId`. O `slug` único é gerado automaticamente a partir do nome. IDs devem ser inteiros positivos.
+Para criar um produto, cadastre antes uma categoria e uma situação de produto e envie `name`, `description`, `price`, `productCategoryId` e `productSituationId`. O `slug` único é gerado automaticamente a partir do nome (e regenerado ou validado contra conflitos na edição). IDs devem ser inteiros positivos.
 
 ## Dependências principais
 
@@ -50,7 +50,7 @@ npm i yup cors bcryptjs jsonwebtoken nodemailer
 ```
 
 - **Validação**: `yup` com `abortEarly: false` e verificação prévia de duplicidade no banco (incluindo `Not(id)` na edição).
-- **Segurança**: senhas criptografadas com `bcryptjs`, autenticação com `jsonwebtoken`, remoção de campos sensíveis (`password`, `recoverPassword`, `recoverPasswordExpiresAt`) nas respostas de usuários e suporte a requisições externas com `cors`.
+- **Segurança e CORS**: senhas criptografadas com `bcryptjs`, autenticação com `jsonwebtoken`, remoção de campos sensíveis (`password`, `recoverPassword`, `recoverPasswordExpiresAt`) nas respostas de usuários e suporte a requisições externas habilitado com `cors`.
 
 ## Organização
 

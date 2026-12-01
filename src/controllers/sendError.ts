@@ -1,9 +1,14 @@
 import { Response } from 'express';
 import { PageOutOfRangeError } from '../services/PaginationService';
+import { MailConfigError } from '../services/MailService';
 
 export function sendError(res: Response, error: unknown, message: string): void {
   if (error instanceof PageOutOfRangeError) {
     res.status(400).json({ error: error.message });
+    return;
+  }
+  if (error instanceof MailConfigError) {
+    res.status(500).json({ error: error.message });
     return;
   }
   const code = (error as { driverError?: { code?: string }; code?: string })?.driverError?.code
@@ -24,4 +29,5 @@ export function sendError(res: Response, error: unknown, message: string): void 
 
   console.error(message, error);
   res.status(500).json({ error: message });
+  return;
 }

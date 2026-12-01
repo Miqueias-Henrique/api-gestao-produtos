@@ -96,6 +96,36 @@
     }
   ],
   "paths": {
+    "/": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "security": [],
+        "summary": "Verifica se a API está em execução",
+        "responses": {
+          "200": {
+            "description": "API em execução",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "message"
+                  ],
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "API rodando perfeitamente!"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/test-connection": {
       "get": {
         "tags": [

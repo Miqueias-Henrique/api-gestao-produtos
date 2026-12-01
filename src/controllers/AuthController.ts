@@ -5,7 +5,7 @@ import * as yup from 'yup';
 import { Request, Response } from 'express';
 import { AuthRequest } from '../middlewares/authMiddleware';
 import { UserService } from '../services/UserService';
-import { MailConfigError, MailService } from '../services/MailService';
+import { MailService } from '../services/MailService';
 import { sendError } from './sendError';
 
 const userService = new UserService();
@@ -64,6 +64,7 @@ export class AuthController {
         return;
       }
       sendError(res, error, 'Erro ao realizar login');
+      return;
     }
   }
 
@@ -105,11 +106,19 @@ export class AuthController {
       link.searchParams.set('email', data.email);
       link.searchParams.set('key', recoverKey);
 
-      await mailService.sendRecoverPasswordEmail(data.email, user.name, link.toString());
-
       user.recoverPassword = recoverKey;
       user.recoverPasswordExpiresAt = new Date(Date.now() + RECOVER_EXPIRATION_MS);
       await userService.save(user);
+
+      try {
+        await mailService.sendRecoverPasswordEmail(data.email, user.name, link.toString());
+      } catch (error: unknown) {
+        user.recoverPassword = null;
+        user.recoverPasswordExpiresAt = null;
+        await userService.save(user);
+        sendError(res, error, 'Erro ao gerar ou enviar o link de recuperação');
+        return;
+      }
 
       res.status(200).json({
         message: 'E-mail enviado! Verifique sua caixa de entrada!',
@@ -119,11 +128,8 @@ export class AuthController {
         res.status(400).json({ error: error.errors });
         return;
       }
-      if (error instanceof MailConfigError) {
-        res.status(500).json({ error: error.message });
-        return;
-      }
       sendError(res, error, 'Erro ao gerar ou enviar o link de recuperação');
+      return;
     }
   }
 
@@ -172,6 +178,7 @@ export class AuthController {
         return;
       }
       sendError(res, error, 'Erro ao validar a chave de recuperação');
+      return;
     }
   }
 
@@ -229,6 +236,7 @@ export class AuthController {
         return;
       }
       sendError(res, error, 'Erro ao alterar a senha');
+      return;
     }
   }
 }
