@@ -7,7 +7,7 @@ import { ProductSituationController } from '../controllers/ProductSituationContr
 import { ProductController } from '../controllers/ProductController';
 import { verifyToken } from '../middlewares/authMiddleware';
 import { verifyAdmin } from '../middlewares/adminMiddleware';
-import { validateBody, validateId, validatePagination } from './validation';
+import { validateId, validatePagination } from './validation';
 
 const routes = Router();
 
@@ -47,16 +47,16 @@ routes.get('/situations/:id', validateId, situationController.getById);
 routes.put('/situations/:id', validateId, verifyAdmin, situationController.update);
 routes.delete('/situations/:id', validateId, verifyAdmin, situationController.delete);
 
-routes.post('/product-categories', verifyAdmin, validateBody('product-categories', true), productCategoryController.create);
+routes.post('/product-categories', verifyAdmin, productCategoryController.create);
 routes.get('/product-categories', validatePagination, productCategoryController.getAll);
 routes.get('/product-categories/:id', validateId, productCategoryController.getById);
-routes.put('/product-categories/:id', validateId, verifyAdmin, validateBody('product-categories', false), productCategoryController.update);
+routes.put('/product-categories/:id', validateId, verifyAdmin, productCategoryController.update);
 routes.delete('/product-categories/:id', validateId, verifyAdmin, productCategoryController.delete);
 
-routes.post('/product-situations', verifyAdmin, validateBody('product-situations', true), productSituationController.create);
+routes.post('/product-situations', verifyAdmin, productSituationController.create);
 routes.get('/product-situations', validatePagination, productSituationController.getAll);
 routes.get('/product-situations/:id', validateId, productSituationController.getById);
-routes.put('/product-situations/:id', validateId, verifyAdmin, validateBody('product-situations', false), productSituationController.update);
+routes.put('/product-situations/:id', validateId, verifyAdmin, productSituationController.update);
 routes.delete('/product-situations/:id', validateId, verifyAdmin, productSituationController.delete);
 
 routes.post('/products', productController.create);

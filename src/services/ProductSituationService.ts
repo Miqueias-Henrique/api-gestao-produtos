@@ -1,3 +1,4 @@
+import { Not } from 'typeorm';
 import { AppDataSource } from '../data-source';
 import { ProductSituation } from '../entities/ProductSituation';
 import { PaginatedResult, PaginationService } from './PaginationService';
@@ -18,6 +19,20 @@ export class ProductSituationService {
 
   async findById(id: number): Promise<ProductSituation | null> {
     return await this.repository.findOneBy({ id });
+  }
+
+  async findByName(name: string, ignoreId?: number): Promise<ProductSituation | null> {
+    if (ignoreId !== undefined) {
+      return await this.repository.findOne({
+        where: {
+          name,
+          id: Not(ignoreId),
+        },
+      });
+    }
+    return await this.repository.findOne({
+      where: { name },
+    });
   }
 
   async update(id: number, data: Partial<ProductSituation>): Promise<boolean> {

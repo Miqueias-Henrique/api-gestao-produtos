@@ -54,6 +54,34 @@ async function main() {
   assert.equal(findOneQuery.where.id._type, 'not');
   assert.equal(findOneQuery.where.id._value, 1);
 
+  const categoryServiceInstance = new ProductCategoryService();
+  categoryServiceInstance.repository = {
+    async findOne(query) {
+      findOneQuery = query;
+      return null;
+    },
+  };
+  await categoryServiceInstance.findByName('Eletrônicos');
+  assert.deepEqual(findOneQuery, { where: { name: 'Eletrônicos' } });
+  await categoryServiceInstance.findByName('Eletrônicos', 1);
+  assert.equal(findOneQuery.where.name, 'Eletrônicos');
+  assert.equal(findOneQuery.where.id._type, 'not');
+  assert.equal(findOneQuery.where.id._value, 1);
+
+  const prodSitServiceInstance = new ProductSituationService();
+  prodSitServiceInstance.repository = {
+    async findOne(query) {
+      findOneQuery = query;
+      return null;
+    },
+  };
+  await prodSitServiceInstance.findByName('Em Estoque');
+  assert.deepEqual(findOneQuery, { where: { name: 'Em Estoque' } });
+  await prodSitServiceInstance.findByName('Em Estoque', 1);
+  assert.equal(findOneQuery.where.name, 'Em Estoque');
+  assert.equal(findOneQuery.where.id._type, 'not');
+  assert.equal(findOneQuery.where.id._value, 1);
+
   assert.equal(generateBaseSlug('Café com Leite 100%'), 'cafe-com-leite-100');
   assert.equal(generateBaseSlug('!!!'), 'produto');
 
@@ -171,8 +199,39 @@ async function main() {
 
   ProductCategoryService.prototype.findById = async (id) =>
     memoryCategories.find((c) => c.id === id) ?? null;
+  ProductCategoryService.prototype.findByName = async (name, ignoreId) =>
+    memoryCategories.find(
+      (c) => c.name === name && (ignoreId === undefined || c.id !== ignoreId),
+    ) ?? null;
+  ProductCategoryService.prototype.create = async (data) => {
+    const created = { id: memoryCategories.length + 1, ...data };
+    memoryCategories.push(created);
+    return created;
+  };
+  ProductCategoryService.prototype.update = async (id, data) => {
+    const item = memoryCategories.find((c) => c.id === id);
+    if (!item) return false;
+    Object.assign(item, data);
+    return true;
+  };
+
   ProductSituationService.prototype.findById = async (id) =>
     memoryProductSituations.find((s) => s.id === id) ?? null;
+  ProductSituationService.prototype.findByName = async (name, ignoreId) =>
+    memoryProductSituations.find(
+      (s) => s.name === name && (ignoreId === undefined || s.id !== ignoreId),
+    ) ?? null;
+  ProductSituationService.prototype.create = async (data) => {
+    const created = { id: memoryProductSituations.length + 1, ...data };
+    memoryProductSituations.push(created);
+    return created;
+  };
+  ProductSituationService.prototype.update = async (id, data) => {
+    const item = memoryProductSituations.find((s) => s.id === id);
+    if (!item) return false;
+    Object.assign(item, data);
+    return true;
+  };
 
   ProductService.prototype.findById = async (id) =>
     memoryProducts.find((p) => p.id === id) ?? null;
@@ -438,6 +497,74 @@ async function main() {
       password: 'senharesetada1',
     });
     assert.equal(status, 200);
+
+    [status, body] = await request('POST', '/product-categories', { name: '   ' }, adminToken);
+    assert.equal(status, 400);
+    assert.deepEqual(body, { error: ['O campo nome é obrigatório!'] });
+
+    [status, body] = await request('POST', '/product-categories', { name: 'a'.repeat(256) }, adminToken);
+    assert.equal(status, 400);
+    assert.deepEqual(body, { error: ['O campo nome deve ter no máximo 255 caracteres!'] });
+
+    [status, body] = await request('POST', '/product-categories', { name: 'Eletrônicos' }, adminToken);
+    assert.equal(status, 400);
+    assert.deepEqual(body, { error: 'Já existe uma categoria cadastrada com esse nome.' });
+
+    [status, body] = await request('POST', '/product-categories', { name: '  Móveis  ', extra: 'ignorado' }, adminToken);
+    assert.equal(status, 201);
+    assert.deepEqual(body, { id: 2, name: 'Móveis' });
+
+    [status] = await request('PUT', '/product-categories/999', { name: 'Roupas' }, adminToken);
+    assert.equal(status, 404);
+
+    [status, body] = await request('PUT', '/product-categories/2', { name: '' }, adminToken);
+    assert.equal(status, 400);
+    assert.deepEqual(body, { error: ['O campo nome é obrigatório!'] });
+
+    [status, body] = await request('PUT', '/product-categories/2', { name: 'Eletrônicos' }, adminToken);
+    assert.equal(status, 400);
+    assert.deepEqual(body, { error: 'Já existe uma categoria cadastrada com esse nome.' });
+
+    [status] = await request('PUT', '/product-categories/2', { name: 'Móveis' }, adminToken);
+    assert.equal(status, 200);
+
+    [status] = await request('PUT', '/product-categories/2', { name: '  Decoração  ', extra: 'ignorado' }, adminToken);
+    assert.equal(status, 200);
+    assert.deepEqual(memoryCategories[1], { id: 2, name: 'Decoração' });
+
+    [status, body] = await request('POST', '/product-situations', { name: '   ' }, adminToken);
+    assert.equal(status, 400);
+    assert.deepEqual(body, { error: ['O campo nome é obrigatório!'] });
+
+    [status, body] = await request('POST', '/product-situations', { name: 'a'.repeat(256) }, adminToken);
+    assert.equal(status, 400);
+    assert.deepEqual(body, { error: ['O campo nome deve ter no máximo 255 caracteres!'] });
+
+    [status, body] = await request('POST', '/product-situations', { name: 'Em Estoque' }, adminToken);
+    assert.equal(status, 400);
+    assert.deepEqual(body, { error: 'Já existe uma situação de produto cadastrada com esse nome.' });
+
+    [status, body] = await request('POST', '/product-situations', { name: '  Esgotado  ', extra: 'ignorado' }, adminToken);
+    assert.equal(status, 201);
+    assert.deepEqual(body, { id: 2, name: 'Esgotado' });
+
+    [status] = await request('PUT', '/product-situations/999', { name: 'Reservado' }, adminToken);
+    assert.equal(status, 404);
+
+    [status, body] = await request('PUT', '/product-situations/2', { name: '' }, adminToken);
+    assert.equal(status, 400);
+    assert.deepEqual(body, { error: ['O campo nome é obrigatório!'] });
+
+    [status, body] = await request('PUT', '/product-situations/2', { name: 'Em Estoque' }, adminToken);
+    assert.equal(status, 400);
+    assert.deepEqual(body, { error: 'Já existe uma situação de produto cadastrada com esse nome.' });
+
+    [status] = await request('PUT', '/product-situations/2', { name: 'Esgotado' }, adminToken);
+    assert.equal(status, 200);
+
+    [status] = await request('PUT', '/product-situations/2', { name: '  Descontinuado  ', extra: 'ignorado' }, adminToken);
+    assert.equal(status, 200);
+    assert.deepEqual(memoryProductSituations[1], { id: 2, name: 'Descontinuado' });
 
     [status, body] = await request(
       'POST',

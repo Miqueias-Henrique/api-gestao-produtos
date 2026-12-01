@@ -130,11 +130,46 @@ async function main() {
     [status] = await request('GET', '/situations?page=4&limit=1', undefined, token);
     assert.equal(status, 400);
 
-    let category, productSituation, user, product;
+    let category, secondCategory, productSituation, secondProductSituation, user, product;
+    let invalidPayload;
+    [status, invalidPayload] = await request('POST', '/product-categories', { name: '   ' }, token);
+    assert.equal(status, 400);
+    assert.deepEqual(invalidPayload, { error: ['O campo nome é obrigatório!'] });
     [status, category] = await request('POST', '/product-categories', { name: 'Categoria Teste' }, token);
     assert.equal(status, 201);
+    [status, invalidPayload] = await request('POST', '/product-categories', { name: 'Categoria Teste' }, token);
+    assert.equal(status, 400);
+    assert.deepEqual(invalidPayload, { error: 'Já existe uma categoria cadastrada com esse nome.' });
+    [status, secondCategory] = await request('POST', '/product-categories', { name: 'Segunda Categoria' }, token);
+    assert.equal(status, 201);
+    [status, invalidPayload] = await request('PUT', `/product-categories/${category.id}`, { name: '' }, token);
+    assert.equal(status, 400);
+    assert.deepEqual(invalidPayload, { error: ['O campo nome é obrigatório!'] });
+    [status, invalidPayload] = await request('PUT', `/product-categories/${category.id}`, { name: 'Segunda Categoria' }, token);
+    assert.equal(status, 400);
+    assert.deepEqual(invalidPayload, { error: 'Já existe uma categoria cadastrada com esse nome.' });
+    [status] = await request('PUT', `/product-categories/${category.id}`, { name: 'Categoria Teste' }, token);
+    assert.equal(status, 200);
+
+    [status, invalidPayload] = await request('POST', '/product-situations', { name: '   ' }, token);
+    assert.equal(status, 400);
+    assert.deepEqual(invalidPayload, { error: ['O campo nome é obrigatório!'] });
     [status, productSituation] = await request('POST', '/product-situations', { name: 'Disponível' }, token);
     assert.equal(status, 201);
+    [status, invalidPayload] = await request('POST', '/product-situations', { name: 'Disponível' }, token);
+    assert.equal(status, 400);
+    assert.deepEqual(invalidPayload, { error: 'Já existe uma situação de produto cadastrada com esse nome.' });
+    [status, secondProductSituation] = await request('POST', '/product-situations', { name: 'Reservado' }, token);
+    assert.equal(status, 201);
+    [status, invalidPayload] = await request('PUT', `/product-situations/${productSituation.id}`, { name: '' }, token);
+    assert.equal(status, 400);
+    assert.deepEqual(invalidPayload, { error: ['O campo nome é obrigatório!'] });
+    [status, invalidPayload] = await request('PUT', `/product-situations/${productSituation.id}`, { name: 'Reservado' }, token);
+    assert.equal(status, 400);
+    assert.deepEqual(invalidPayload, { error: 'Já existe uma situação de produto cadastrada com esse nome.' });
+    [status] = await request('PUT', `/product-situations/${productSituation.id}`, { name: 'Disponível' }, token);
+    assert.equal(status, 200);
+
     [status, user] = await request(
       'POST',
       '/users',
@@ -221,7 +256,9 @@ async function main() {
       ['products', product.id],
       ['users', user.id],
       ['product-categories', category.id],
+      ['product-categories', secondCategory.id],
       ['product-situations', productSituation.id],
+      ['product-situations', secondProductSituation.id],
       ['situations', situationId],
     ]) {
       [status] = await request('DELETE', `/${path}/${id}`, undefined, token);
