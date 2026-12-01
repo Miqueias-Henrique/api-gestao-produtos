@@ -53,6 +53,12 @@ npm i yup cors bcryptjs jsonwebtoken nodemailer
 - **Validação**: `yup` com `abortEarly: false` e verificação prévia de duplicidade no banco (incluindo `Not(id)` na edição).
 - **Segurança e CORS**: senhas criptografadas com `bcryptjs`, autenticação com `jsonwebtoken`, remoção de campos sensíveis (`password`, `recoverPassword`, `recoverPasswordExpiresAt`) nas respostas de usuários e suporte a requisições externas habilitado com `cors`.
 
+## Testando com o Postman
+
+1. No Postman, clique em **Import** e selecione `docs/postman/api-gestao-produtos.postman_collection.json`.
+2. Confira a variável de coleção `baseUrl` (`http://localhost:3000` por padrão).
+3. Com as seeds aplicadas (`npm run seed:run`), execute `Autenticação > Login` (`POST /login` com `admin@sistema.com` e senha `12345678`). O script da requisição salva automaticamente o JWT retornado na variável `token`, liberando o uso imediato das rotas protegidas (`Bearer {{token}}`).
+
 ## Organização
 
 - `src/entities`: modelos e relações TypeORM.
@@ -63,3 +69,4 @@ npm i yup cors bcryptjs jsonwebtoken nodemailer
 - `src/routes`: rotas públicas, protegidas e middlewares.
 - `src/seeds.ts`: dados iniciais de demonstração.
 - `src/app.ts` e `src/server.ts`: configuração Express e inicialização do servidor.
+- `docs/postman`: coleção Postman v2.1 para homologação das rotas.
